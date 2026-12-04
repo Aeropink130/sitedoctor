@@ -1,0 +1,49 @@
+name: SiteDoctor beta tests and Windows artifact
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ['3.10', '3.14.10']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -v
+      - run: python sitedoctor.py --version
+  build-windows:
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14.10'
+          architecture: x64
+      - run: python -m pip install pyinstaller==6.22.3
+      - run: python -m PyInstaller --noconfirm --clean --onedir --name sitedoctor sitedoctor.py
+      - run: python smoke_windows.py
+      - run: python package_windows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sitedoctor-windows-x64
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
