@@ -24,7 +24,10 @@ def package():
     license_file=Path(sys.base_prefix)/'LICENSE.txt'
     if not license_file.is_file(): raise SystemExit('CPython distribution license missing')
     # Pin reviewed notices to the exact build/runtime versions. Never bypass TLS.
-    if sys.version_info[:3] != (3, 14, 10) or ssl.OPENSSL_VERSION_INFO[:3] != (3, 5, 9):
+    python_version = platform.python_version()
+    openssl_version = ssl.OPENSSL_VERSION.split()[:2]
+    print(f'Runtime: Python {python_version}; {ssl.OPENSSL_VERSION}; OpenSSL numeric info={ssl.OPENSSL_VERSION_INFO!r}')
+    if python_version != '3.14.10' or openssl_version != ['OpenSSL', '3.5.9']:
         raise SystemExit(f'Unreviewed runtime: {sys.version}; {ssl.OPENSSL_VERSION}')
     for shipped in base.rglob('*.dll'):
         if shipped.name.lower().startswith(('libssl','libcrypto')):
