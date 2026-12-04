@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from threading import Thread
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,7 +21,7 @@ class Fixture(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
 
 def main():
-    exe=Path('dist/sitedoctor/sitedoctor.exe').resolve()
+    exe=Path(sys.argv[1] if len(sys.argv)==2 else 'dist/sitedoctor/sitedoctor.exe').resolve()
     def run(*args): return subprocess.run([str(exe),*args],check=True,timeout=90,capture_output=True,text=True,encoding='utf-8',errors='replace')
     assert run('--version').stdout.strip()==VERSION
     run('--help')

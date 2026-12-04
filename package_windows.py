@@ -12,11 +12,37 @@ from sitedoctor import VERSION
 
 ROOT=Path(__file__).resolve().parent
 
+
+def prepare_system_runtime():
+    """Remove separately distributed Microsoft runtime DLLs from this build only."""
+    if sys.platform != 'win32':
+        raise SystemExit('Windows build required')
+    base=ROOT/'dist/sitedoctor'
+    if not (base/'sitedoctor.exe').is_file():
+        raise SystemExit('Missing executable')
+    removed=[]
+    for p in base.rglob('*.dll'):
+        name=p.name.lower()
+        if name.startswith(('api-ms-win-', 'vcruntime', 'msvcp', 'concrt')) or name=='ucrtbase.dll':
+            p.unlink()
+            removed.append(p.name)
+    if not removed:
+        print('No separately bundled Microsoft runtime DLLs found')
+    print('Excluded Microsoft runtime DLLs:', ', '.join(sorted(removed)))
+    validate_dll_inventory(base)
+
+def validate_dll_inventory(base):
+    allowed={'python314.dll','libssl-3.dll','libcrypto-3.dll'}
+    actual={p.name.lower() for p in base.rglob('*.dll')}
+    if actual != allowed:
+        raise SystemExit(f'Unexpected DLL inventory: {sorted(actual)}; expected {sorted(allowed)}')
+
 def package():
     if sys.platform!='win32' or platform.machine().lower() not in ('amd64','x86_64') or sys.maxsize<=2**32:
         raise SystemExit('Run on Windows x64 only')
     base=ROOT/'dist/sitedoctor'
     if not (base/'sitedoctor.exe').is_file(): raise SystemExit('Missing executable')
+    validate_dll_inventory(base)
     dlls=[p.name for p in base.rglob('*.dll')]
     if not all(any(n.lower().startswith(prefix) for n in dlls) for prefix in ('libssl','libcrypto')) or not list(base.rglob('_ssl.pyd')):
         raise SystemExit('TLS runtime missing; do not distribute')
@@ -64,4 +90,10 @@ def package():
     digest=hashlib.sha256(archive.read_bytes()).hexdigest()
     (out/'SHA256SUMS.txt').write_text(f'{digest}  {archive.name}\n',encoding='ascii')
     print(archive)
-if __name__=='__main__': package()
+if __name__=='__main__':
+    if sys.argv[1:]==['--prepare-runtime']:
+        prepare_system_runtime()
+    elif not sys.argv[1:]:
+        package()
+    else:
+        raise SystemExit('Usage: package_windows.py [--prepare-runtime]')

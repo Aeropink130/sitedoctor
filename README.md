@@ -4,7 +4,7 @@ Local technical website audit. Built out of curiosity. Python 3.10+, standard li
 
 ## Quick start / Inicio rápido
 
-Extract the ZIP into a new folder. On Windows double-click `Start-SiteDoctor.cmd` or open PowerShell in that folder. Commands below use Python installed locally (or `py -3` on Windows).
+For the Windows x64 binary, use Windows 10/11 and install the current Microsoft Visual C++ Redistributable x64 directly from Microsoft if needed: https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist (https://aka.ms/vc14/vc_redist.x64.exe). The ZIP intentionally excludes separate Microsoft runtime DLLs. Python is not required for the executable. It is unsigned. Extract the entire ZIP into a new folder. On Windows double-click `Start-SiteDoctor.cmd` or open PowerShell in that folder. Commands below use Python installed locally (or `py -3` on Windows).
 
 ```powershell
 python sitedoctor.py efid.edu.mx --pages 30 --images 20 --lang es --report efid-v05-basic.html --json-report efid-v05-basic.json
@@ -38,7 +38,7 @@ npm install -g lighthouse
 python sitedoctor.py efid.edu.mx --pages 30 --images 20 --resources 20 --lang es --lighthouse --device mobile --report efid-lab.html --json-report efid-lab.json
 ```
 
-Use `--device desktop` for the desktop preset. `--lighthouse-timeout 30-300` defaults to 120 seconds. If auto-discovery cannot locate the CLI, specify its trusted local JavaScript entry with `--lighthouse-cli "C:\path\to\node_modules\lighthouse\cli\index.js"`. For Chrome discovery, set `CHROME_PATH` if necessary. No shell, automatic installation, npx or paid API; Node executes the locally installed CLI. The browser runs page scripts and may contact other origins, outside the static crawl's robots/URL scope. The lab run measures just the final page; do not use on untrusted pages or with sensitive browser profiles. SiteDoctor does not disable certificate validation or Chrome sandbox. CLI failure or timeout preserves the static report and records the error; on Windows a timeout may leave Chrome children requiring manual cleanup. The 0.5 alpha was exercised with real Lighthouse on Windows on three authorized sites; the beta changes still need Windows CI and packaged smoke validation. Use `--lighthouse-json` instead for a previously generated lab report. Official installation and CLI reference: https://github.com/GoogleChrome/lighthouse#using-the-node-cli
+Use `--device desktop` for the desktop preset. `--lighthouse-timeout 30-300` defaults to 120 seconds. If auto-discovery cannot locate the CLI, specify its trusted local JavaScript entry with `--lighthouse-cli "C:\path\to\node_modules\lighthouse\cli\index.js"`. For Chrome discovery, set `CHROME_PATH` if necessary. No shell, automatic installation, npx or paid API; Node executes the locally installed CLI. The browser runs page scripts and may contact other origins, outside the static crawl's robots/URL scope. The lab run measures just the final page; do not use on untrusted pages or with sensitive browser profiles. SiteDoctor does not disable certificate validation or Chrome sandbox. CLI failure or timeout preserves the static report and records the error; on Windows a timeout may leave Chrome children requiring manual cleanup. The 0.5 alpha was exercised with real Lighthouse on Windows on three authorized sites; the initial beta executable passed Windows smoke tests and a local user test. The distribution excluding Microsoft runtime DLLs is checked separately in CI. Use `--lighthouse-json` instead for a previously generated lab report. Official installation and CLI reference: https://github.com/GoogleChrome/lighthouse#using-the-node-cli
 
 ## Existing checks / Comprobaciones existentes
 
@@ -77,6 +77,6 @@ Use only on authorized public sites with safe GET endpoints. Initial request and
 
 ## Status
 
-Beta candidate source package. Local regression tests and mocked responses; Windows/macOS CI and executable validation must pass before any release. MIT license included for the project source; third-party notices accompany any executable. See BUILD.md and SECURITY.md. No executable is included here.
+Public beta source. Windows, Linux and macOS CI plus frozen-executable smoke tests are required for the binary release. MIT license covers the project source; third-party notices accompany the executable. See BUILD.md and SECURITY.md. The Windows package depends on the official installed Microsoft runtime and is not a fully self-contained installer. Check GitHub Releases for available assets; source usage remains independent of the binary release.
 
 [Aeropink](https://aeropink.dev) · [Support (optional)](https://buymeacoffee.com/aeropink)

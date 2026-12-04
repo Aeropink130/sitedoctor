@@ -39,11 +39,39 @@ jobs:
           architecture: x64
       - run: python -m pip install pyinstaller==6.22.3
       - run: python -m PyInstaller --noconfirm --clean --onedir --name sitedoctor sitedoctor.py
+      - run: python package_windows.py --prepare-runtime
       - run: python smoke_windows.py
       - run: python package_windows.py
+      - run: python verify_release.py
       - uses: actions/upload-artifact@v4
         with:
           name: sitedoctor-windows-x64
           path: release-assets/*
           if-no-files-found: error
           retention-days: 14
+  publish-beta:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Prepare SiteDoctor 0.5.0-beta public release'
+    needs: build-windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sitedoctor-windows-x64
+          path: release-assets
+      - name: Verify and publish approved prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum -c SHA256SUMS.txt
+          test -s sitedoctor-0.5.0-beta-windows-x64.zip
+          if gh release view v0.5.0-beta --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Existing release: refusing to overwrite"
+            exit 1
+          fi
+          gh release create v0.5.0-beta sitedoctor-0.5.0-beta-windows-x64.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Aeropink SiteDoctor 0.5.0-beta" --notes "Free MIT-licensed technical website audit tool. Bilingual HTML, JSON and CSV reports; optional local Lighthouse integration. Windows 10/11 x64: extract the entire ZIP and install the current official Microsoft Visual C++ Redistributable x64 if needed (https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). Python is not required for the executable; Node, Chrome and Lighthouse remain optional separate installations. The binary is unsigned. Verify SHA256SUMS.txt. CI verifies the extracted package and HTTPS; clean-machine testing remains limited. Use only on authorized sites; scores are heuristic, not certifications. Source works with Python 3.10+."
