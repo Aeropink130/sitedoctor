@@ -1,0 +1,10 @@
+OpenSSL 3.5.9
+
+Copyright (c) 1998-2026 The OpenSSL Project Authors
+Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson
+All rights reserved.
+
+Upstream license: https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt
+Upstream copyright notice: https://github.com/openssl/openssl/blob/openssl-3.5.9/README.md
+CPython dependency declaration: https://github.com/python/cpython/blob/v3.14.10/PCbuild/python.props
+CPython license documentation: https://github.com/python/cpython/blob/v3.14.10/Doc/license.rst

@@ -23,10 +23,22 @@ def package():
     notices=base/'third-party-licenses'; notices.mkdir(exist_ok=True)
     license_file=Path(sys.base_prefix)/'LICENSE.txt'
     if not license_file.is_file(): raise SystemExit('CPython distribution license missing')
-    license_text=license_file.read_text(encoding='utf-8',errors='replace').lower()
-    if not all(x in license_text for x in ('openssl','apache license')):
-        raise SystemExit('OpenSSL license not found in CPython notices; manual review required')
+    # Pin reviewed notices to the exact build/runtime versions. Never bypass TLS.
+    if sys.version_info[:3] != (3, 14, 10) or ssl.OPENSSL_VERSION_INFO[:3] != (3, 5, 9):
+        raise SystemExit(f'Unreviewed runtime: {sys.version}; {ssl.OPENSSL_VERSION}')
+    for shipped in base.rglob('*.dll'):
+        if shipped.name.lower().startswith(('libssl','libcrypto')):
+            installed=Path(sys.base_prefix)/'DLLs'/shipped.name
+            if not installed.is_file() or hashlib.sha256(installed.read_bytes()).digest()!=hashlib.sha256(shipped.read_bytes()).digest():
+                raise SystemExit(f'OpenSSL DLL provenance mismatch: {shipped.name}')
     shutil.copy2(license_file,notices/'CPython-and-bundled-components-LICENSE.txt')
+    pinned=ROOT/'third-party-notices'
+    for name in ('OpenSSL-3.5.9-LICENSE.txt','OpenSSL-3.5.9-ATTRIBUTION.txt','CPython-3.14.10-license.rst'):
+        source=pinned/name
+        if not source.is_file() or not source.stat().st_size:
+            raise SystemExit(f'Missing reviewed upstream notice: {name}')
+        shutil.copy2(source,notices/name)
+    print(f'Runtime notices staged: {ssl.OPENSSL_VERSION}')
     package_notices={}
     for dist in md.distributions():
         name=dist.metadata['Name']; count=0
